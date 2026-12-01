@@ -132,7 +132,7 @@ def refresh_route_weather(route):
                 snapshot = WeatherSnapshot(route=route, forecast_time=moment, **values)
                 snapshot.full_clean(validate_unique=False)
                 WeatherSnapshot.objects.update_or_create(
-                    route=route, forecast_time=moment, defaults=values,
+                    route=route, forecast_time=moment, defaults={**values, 'is_demo': False},
                 )
     except (ValidationError, InvalidOperation, OverflowError, TypeError, ValueError) as error:
         raise WeatherServiceError('Некорректные данные прогноза Open-Meteo.') from error

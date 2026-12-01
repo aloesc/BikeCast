@@ -34,7 +34,7 @@ def seed_points(route, origin, rng):
     latitude, longitude = origin
     for order in range(count):
         progress = order / (count - 1)
-        RoutePoint.objects.update_or_create(route=route, order=order, defaults={
+        RoutePoint.objects.get_or_create(route=route, order=order, defaults={
             'latitude': round(latitude + progress * .03, 6),
             'longitude': round(longitude + progress * .05, 6),
             'elevation_m': round(100 + route.elevation_gain_m * math.sin(progress * math.pi)),
@@ -42,11 +42,13 @@ def seed_points(route, origin, rng):
 
 
 def seed_forecast(route, start, rng):
+    route.weather.filter(is_demo=True, forecast_time__lt=start).delete()
     for hour in range(48):
         time = start + timedelta(hours=hour)
         rain = round(rng.choice((0, 0, 0, rng.uniform(.1, 2))), 1)
-        WeatherSnapshot.objects.update_or_create(
+        WeatherSnapshot.objects.get_or_create(
             route=route, forecast_time=time, defaults={
+                'is_demo': True,
                 'temperature_c': round(19 + 5 * math.sin((time.hour - 8) * math.pi / 12)
                                        + rng.uniform(-1, 1), 1),
                 'wind_speed_kmh': round(rng.uniform(4, 19), 1),
@@ -74,7 +76,7 @@ def seed_demo():
     cities = json.loads(dataset.read_text(encoding='utf-8'))
     for city, entry in cities.items():
         for number, (name, distance, gain) in enumerate(entry['routes']):
-            route, created = Route.objects.update_or_create(
+            route, _ = Route.objects.get_or_create(
                 city=city, name=name, created_by=rider, defaults={
                     'distance_km': distance, 'elevation_gain_m': gain, 'is_public': True,
                     'description': f'Веломаршрут по городу {city}.',
@@ -82,8 +84,7 @@ def seed_demo():
             )
             route.bike_types.set([bikes[number], bikes[(number + 1) % len(bikes)]])
             seed_points(route, entry['origin'], rng)
-            if created or not route.weather.exists():
-                seed_forecast(route, start, Random(f'42:{city}:{name}'))
+            seed_forecast(route, start, Random(f'42:{city}:{name}'))
     routes = list(rider.routes.all())
     for index, status in enumerate(('done', 'done', 'planned', 'planned', 'cancelled')):
         user = admin if index == 4 else rider

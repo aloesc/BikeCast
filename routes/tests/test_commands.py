@@ -1,3 +1,4 @@
+from datetime import timedelta
 from io import StringIO
 from unittest.mock import patch
 
@@ -20,6 +21,24 @@ class CommandTests(TestCase):
         for route in Route.objects.all():
             self.assertTrue(8 <= route.points.count() <= 20)
             self.assertEqual(route.weather.count(), 48)
+
+    def test_seed_demo_rolls_forecast_forward_without_replacing_live_data(self):
+        now = timezone.now().replace(minute=0, second=0, microsecond=0)
+        with patch('routes.services.demo.timezone.now', return_value=now):
+            call_command('seed_demo', stdout=StringIO())
+        route = Route.objects.first()
+        later = now + timedelta(days=3)
+        real = route.weather.create(
+            forecast_time=later, temperature_c=-5, wind_speed_kmh=5,
+            precipitation_mm=0, humidity=50,
+        )
+        with patch('routes.services.demo.timezone.now', return_value=later):
+            call_command('seed_demo', stdout=StringIO())
+        real.refresh_from_db()
+        self.assertFalse(real.is_demo)
+        self.assertEqual(real.temperature_c, -5)
+        self.assertEqual(route.weather.count(), 48)
+        self.assertFalse(route.weather.filter(forecast_time__lt=later).exists())
 
     @patch('routes.services.weather.sleep')
     @patch('requests.get')

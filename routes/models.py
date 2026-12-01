@@ -102,6 +102,7 @@ class WeatherSnapshot(models.Model):
     humidity = models.SmallIntegerField()
     cloud_cover = models.SmallIntegerField(default=0)
     weather_code = models.SmallIntegerField(null=True, blank=True)
+    is_demo = models.BooleanField(default=False, editable=False)
     comfort_score = models.DecimalField(max_digits=4, decimal_places=1, editable=False)
     fetched_at = models.DateTimeField(auto_now_add=True)
 
