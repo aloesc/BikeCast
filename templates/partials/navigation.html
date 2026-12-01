@@ -1,0 +1,2 @@
+<a href="{% url 'route_list' %}">Маршруты</a>
+{% if user.is_staff %}<a href="{% url 'admin:index' %}">Админка</a>{% endif %}

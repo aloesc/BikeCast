@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Маршруты · BikeCast{% endblock %}
+{% block content %}
+<h1>Веломаршруты</h1>
+<p class="lead">Выберите маршрут и найдите лучшее время для выезда.</p>
+{% include 'partials/route_create_link.html' %}
+<form method="get" class="filter-panel">
+  {% include 'partials/fields.html' %}
+  <button class="btn btn-success">Показать</button>
+  <a href="{% url 'route_list' %}">Сбросить</a>
+</form>
+<div class="row g-3">
+  {% for card in cards %}
+    <div class="col-12 col-md-6 col-lg-4">
+      <article class="card h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <span class="text-secondary">{{ card.route.city }}</span>
+            <span class="badge text-bg-{{ card.difficulty_color }}">{{ card.route.get_difficulty_display }}</span>
+          </div>
+          <h2 class="h5"><a href="{% url 'route_detail' card.route.pk %}">{{ card.route.name }}</a></h2>
+          <p class="mb-1">{{ card.route.distance_km }} км · ↑ {{ card.route.elevation_gain_m }} м</p>
+          <small class="text-secondary">{{ card.duration }} мин при 15 км/ч</small>
+        </div>
+      </article>
+    </div>
+  {% empty %}
+    <p>Маршрутов пока нет.</p>
+  {% endfor %}
+</div>
+{% endblock %}

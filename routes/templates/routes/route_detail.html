@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{{ route.name }} · BikeCast{% endblock %}
+{% block content %}
+<a href="{% url 'route_list' %}">← Все маршруты</a>
+<p class="text-secondary mt-4 mb-1">{{ route.city }}</p>
+<h1>{{ route.name }}</h1>
+<p>{{ route.description }}</p>
+<p><span class="badge text-bg-{{ difficulty_color }}">{{ route.get_difficulty_display }}</span>
+  · {{ route.distance_km }} км · ↑ {{ route.elevation_gain_m }} м · {{ duration }} мин при 15 км/ч</p>
+{% include 'partials/route_actions.html' %}
+{% if user.is_staff %}
+  <form method="post" action="{% url 'refresh_weather' route.pk %}" class="my-3">{% csrf_token %}
+    <button class="btn btn-outline-success">Обновить прогноз</button>
+  </form>
+{% endif %}
+<section class="my-4">
+  <h2>Комфорт на ближайшие 48 часов</h2>
+  {% if best %}<p class="best-window">Лучшее окно · {{ best.forecast_time|date:"j E, H:i" }} · {{ best.comfort_score }} из 100</p>
+  {% else %}<p>Прогноза пока нет.</p>{% endif %}
+  <img class="chart" src="{% url 'comfort_chart' route.pk %}" alt="Почасовой индекс комфортности">
+  {% if windows %}
+  <div class="table-responsive"><table class="table">
+    <caption class="caption-top">Лучшие окна выезда, МСК</caption>
+    <thead><tr><th>Время</th><th>Комфорт</th><th>Температура</th><th>Ветер</th><th>Осадки</th></tr></thead>
+    <tbody>{% for row in windows %}<tr>
+      <td>{{ row.forecast_time|date:"d.m H:i" }}</td><td>{{ row.comfort_score }} · {{ row.comfort_label }}</td>
+      <td>{{ row.temperature_c }} °C</td><td>{{ row.wind_speed_kmh }} км/ч</td><td>{{ row.precipitation_mm }} мм</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+<section class="my-4">
+  <h2>Профиль высот</h2>
+  <img class="chart" src="{% url 'elevation_chart' route.pk %}" alt="Высота по точкам маршрута">
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Точка</th><th>Широта</th><th>Долгота</th><th>Высота</th></tr></thead>
+    <tbody>{% for point in points %}<tr><td>{{ point.order }}</td><td>{{ point.latitude }}</td>
+      <td>{{ point.longitude }}</td><td>{{ point.elevation_m }} м</td></tr>
+      {% empty %}<tr><td colspan="4">Точек пока нет.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}
