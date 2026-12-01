@@ -1,4 +1,5 @@
 import pandas as pd
+from django.db.models import Count
 
 from routes.models import DIFFICULTY_CHOICES, STATUS_CHOICES, Route, WeatherSnapshot
 from .calculations import difficulty_index, estimate_duration, forecast_window
@@ -28,7 +29,11 @@ def city_summary():
 
 
 def difficulty_distribution():
-    counts = public_routes_frame()['difficulty'].value_counts()
+    counts = dict(
+        Route.objects.filter(is_public=True).order_by()
+        .values('difficulty').annotate(route_count=Count('pk'))
+        .values_list('difficulty', 'route_count')
+    )
     frame = pd.DataFrame(DIFFICULTY_CHOICES, columns=['difficulty', 'label'])
     frame['route_count'] = frame['difficulty'].map(counts).fillna(0).astype(int)
     total = frame['route_count'].sum()
