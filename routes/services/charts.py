@@ -1,3 +1,4 @@
+from datetime import timedelta
 from io import BytesIO
 from threading import Lock
 
@@ -8,7 +9,7 @@ matplotlib.use('Agg')
 from django.http import HttpResponse
 from django.utils import timezone
 from matplotlib.backends.backend_svg import FigureCanvasSVG
-from matplotlib.dates import AutoDateLocator, DateFormatter
+from matplotlib.dates import DateFormatter, HourLocator
 from matplotlib.figure import Figure
 
 from . import analytics
@@ -50,7 +51,8 @@ def elevation_svg(route):
 
 
 def comfort_svg(route):
-    snapshots = list(forecast_window(route.weather.all()))
+    now = timezone.now()
+    snapshots = list(forecast_window(route.weather.all(), now))
     best = best_window(snapshots)
 
     def draw(axis):
@@ -59,7 +61,8 @@ def comfort_svg(route):
             no_data(axis)
             return
         zone = timezone.get_current_timezone()
-        axis.xaxis.set_major_locator(AutoDateLocator(tz=zone, maxticks=7))
+        axis.set_xlim(now, now + timedelta(hours=48))
+        axis.xaxis.set_major_locator(HourLocator(byhour=[0, 6, 12, 18], tz=zone))
         axis.xaxis.set_major_formatter(DateFormatter('%d.%m\n%H:%M', tz=zone))
         axis.plot([row.forecast_time for row in snapshots],
                   [row.comfort_score for row in snapshots], '-o', color=GREEN,
