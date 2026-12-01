@@ -57,3 +57,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_REDIRECT_URL = '/plans/'
 LOGOUT_REDIRECT_URL = '/'
 LOGIN_URL = '/accounts/login/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_DIRS = [BASE_DIR / 'static']
+ASGI_APPLICATION = 'config.asgi.application'
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if os.getenv(
+    'TRUST_PROXY_HTTPS', 'False',
+).lower() == 'true' else None
+SESSION_COOKIE_SECURE = os.getenv('HTTPS_ONLY', 'False').lower() == 'true'
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
