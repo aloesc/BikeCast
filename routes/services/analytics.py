@@ -1,8 +1,9 @@
 import pandas as pd
 from django.db.models import Count
 
-from routes.models import DIFFICULTY_CHOICES, STATUS_CHOICES, Route, WeatherSnapshot
-from .calculations import difficulty_index, estimate_duration, forecast_window
+from routes.models import DIFFICULTY_CHOICES, STATUS_CHOICES, Route
+from .calculations import difficulty_index, estimate_duration
+from .forecasts import visible_forecast
 
 
 def public_routes_frame():
@@ -42,14 +43,22 @@ def difficulty_distribution():
 
 
 def top_comfort_routes(limit=5):
-    fields = ['route_id', 'route__name', 'route__city', 'comfort_score']
-    snapshots = forecast_window(WeatherSnapshot.objects.filter(route__is_public=True))
-    frame = pd.DataFrame.from_records(snapshots.values(*fields), columns=fields)
-    frame['comfort_score'] = frame['comfort_score'].astype(float)
-    summary = frame.groupby(fields[:3], as_index=False).agg(
-        mean_comfort=('comfort_score', 'mean'), snapshot_count=('comfort_score', 'size'),
-    )
-    return summary[summary.snapshot_count >= 24].sort_values(
+    fields = ['route_id', 'route__name', 'route__city', 'mean_comfort', 'snapshot_count']
+    rows = []
+    demo_used = False
+    for route in Route.objects.filter(is_public=True).order_by('pk'):
+        entries, is_demo = visible_forecast(route)
+        demo_used = demo_used or is_demo
+        scores = [float(entry.comfort_score) for entry in entries]
+        if len(scores) < 24:
+            continue
+        rows.append({
+            'route_id': route.pk, 'route__name': route.name, 'route__city': route.city,
+            'mean_comfort': sum(scores) / len(scores), 'snapshot_count': len(scores),
+        })
+    frame = pd.DataFrame.from_records(rows, columns=fields)
+    frame.attrs['demo'] = demo_used
+    return frame.sort_values(
         ['mean_comfort', 'route_id'], ascending=[False, True],
     ).head(limit)
 

@@ -2,7 +2,8 @@ from django.db.models import Q
 
 from routes.models import Route
 
-from .calculations import best_window, estimate_duration, forecast_window
+from .calculations import best_window, estimate_duration
+from .forecasts import visible_forecast
 
 
 SORTS = {
@@ -47,10 +48,11 @@ def route_card(route):
 
 
 def route_details(route, user):
-    snapshots = list(forecast_window(route.weather.all()))
+    snapshots, is_demo_preview = visible_forecast(route)
     return {
         **route_card(route), 'points': route.points.all(),
         'best': best_window(snapshots),
         'windows': sorted(snapshots, key=lambda row: (-row.comfort_score, row.forecast_time))[:5],
+        'is_demo_preview': is_demo_preview,
         'can_edit': user.is_staff or (user.is_authenticated and user.pk == route.created_by_id),
     }

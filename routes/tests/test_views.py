@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from routes.models import BikeType, RidePlan, RiderProfile, Route
+from routes.services import analytics
 from routes.services.weather import WeatherServiceError
 from routes.tests.test_forms import point_data
 from routes.tests.test_models import snapshot
@@ -118,6 +119,35 @@ class ViewTests(TestCase):
         })
         self.assertRedirects(response, reverse('login'))
         self.assertEqual(RiderProfile.objects.get(user__username='new_rider').weight_kg, 75)
+
+    def test_stale_demo_forecast_is_replayed_for_display(self):
+        start = timezone.now().replace(minute=0, second=0, microsecond=0) - timedelta(days=5)
+        for hour in range(24):
+            snapshot(self.route, start + timedelta(hours=hour), is_demo=True)
+        before = self.route.weather.count()
+        response = self.client.get(reverse('route_detail', args=[self.route.pk]))
+        self.assertContains(response, 'демо-прогноз')
+        self.assertContains(response, 'Лучшее окно')
+        self.assertContains(response, 'Влажность')
+        self.assertContains(response, 'Облачность')
+        self.assertEqual(self.route.weather.count(), before)
+        svg = self.client.get(reverse('comfort_chart', args=[self.route.pk]))
+        self.assertEqual(svg.headers['Content-Type'], 'image/svg+xml')
+        self.assertContains(svg, '<svg')
+
+    def test_live_forecast_is_not_marked_as_demo(self):
+        snapshot(self.route, timezone.now() + timedelta(hours=1))
+        response = self.client.get(reverse('route_detail', args=[self.route.pk]))
+        self.assertNotContains(response, 'демо-прогноз')
+
+    def test_analytics_top_comfort_falls_back_to_demo_preview(self):
+        start = timezone.now().replace(minute=0, second=0, microsecond=0) - timedelta(days=5)
+        for hour in range(24):
+            snapshot(self.route, start + timedelta(hours=hour), is_demo=True)
+        frame = analytics.top_comfort_routes()
+        self.assertFalse(frame.empty)
+        self.assertTrue(frame.attrs['demo'])
+        self.assertIn(self.route.name, frame['route__name'].tolist())
 
     @patch('routes.views.refresh_route_weather', side_effect=WeatherServiceError('Сеть недоступна.'))
     def test_weather_refresh_requires_staff_and_post(self, refresh):

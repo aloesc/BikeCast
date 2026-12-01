@@ -14,17 +14,22 @@
   </form>
 {% endif %}
 <section class="my-4">
-  <h2>Комфорт на ближайшие 48 часов</h2>
+  <h2>Комфорт на ближайшие 48 часов
+    {% if is_demo_preview %}<span class="badge text-bg-secondary">демо-прогноз</span>{% endif %}</h2>
+  {% if is_demo_preview %}
+    <p class="text-secondary">Реальный прогноз не загружен: показаны сохранённые демонстрационные данные, перенесённые на текущие сутки.</p>
+  {% endif %}
   {% if best %}<p class="best-window">Лучшее окно · {{ best.forecast_time|date:"j E, H:i" }} · {{ best.comfort_score }} из 100</p>
   {% else %}<p>Прогноза пока нет.</p>{% endif %}
   <img class="chart" src="{% url 'comfort_chart' route.pk %}" alt="Почасовой индекс комфортности">
   {% if windows %}
   <div class="table-responsive"><table class="table">
     <caption class="caption-top">Лучшие окна выезда, МСК</caption>
-    <thead><tr><th>Время</th><th>Комфорт</th><th>Температура</th><th>Ветер</th><th>Осадки</th></tr></thead>
+    <thead><tr><th>Время</th><th>Комфорт</th><th>Температура</th><th>Ветер</th><th>Осадки</th><th>Влажность</th><th>Облачность</th></tr></thead>
     <tbody>{% for row in windows %}<tr>
       <td>{{ row.forecast_time|date:"d.m H:i" }}</td><td>{{ row.comfort_score }} · {{ row.comfort_label }}</td>
       <td>{{ row.temperature_c }} °C</td><td>{{ row.wind_speed_kmh }} км/ч</td><td>{{ row.precipitation_mm }} мм</td>
+      <td>{{ row.humidity }} %</td><td>{{ row.cloud_cover }} %</td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% endif %}

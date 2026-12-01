@@ -13,7 +13,8 @@ from matplotlib.dates import DateFormatter, HourLocator
 from matplotlib.figure import Figure
 
 from . import analytics
-from .calculations import best_window, forecast_window
+from .calculations import best_window
+from .forecasts import visible_forecast
 
 
 render_lock = Lock()
@@ -52,7 +53,7 @@ def elevation_svg(route):
 
 def comfort_svg(route):
     now = timezone.now()
-    snapshots = list(forecast_window(route.weather.all(), now))
+    snapshots, is_demo = visible_forecast(route, now)
     best = best_window(snapshots)
 
     def draw(axis):
@@ -65,8 +66,9 @@ def comfort_svg(route):
         axis.xaxis.set_major_locator(HourLocator(byhour=[0, 6, 12, 18], tz=zone))
         axis.xaxis.set_major_formatter(DateFormatter('%d.%m\n%H:%M', tz=zone))
         axis.plot([row.forecast_time for row in snapshots],
-                  [row.comfort_score for row in snapshots], '-o', color=GREEN,
-                  markersize=3)
+                  [row.comfort_score for row in snapshots], '--' if is_demo else '-o',
+                  color=GREEN, markersize=0 if is_demo else 3,
+                  label='Демо-прогноз' if is_demo else None)
         axis.scatter(best.forecast_time, best.comfort_score, color='#ac581d', s=55,
                      zorder=3, label='Лучшее окно')
         axis.legend(loc='lower left')
@@ -92,5 +94,8 @@ def top_comfort_svg():
         else:
             axis.barh(frame['route__name'], frame.mean_comfort, color=GREEN)
             axis.invert_yaxis()
+            if frame.attrs.get('demo'):
+                axis.text(.99, .02, 'демо-данные', transform=axis.transAxes,
+                          ha='right', fontsize=8, color='#6c757d')
 
     return chart(draw, 'Средний комфорт, баллы', '')
