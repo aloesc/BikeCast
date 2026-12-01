@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Маршрут · BikeCast{% endblock %}
+{% block content %}
+<h1>{% if object %}Редактировать маршрут{% else %}Новый маршрут{% endif %}</h1>
+<form method="post" class="editor">{% csrf_token %}
+  {% include 'partials/fields.html' %}
+  <h2 class="h4 mt-4">Точки маршрута</h2>
+  {{ points.management_form }}{{ points.non_form_errors }}
+  <div id="route-points">
+    {% for point in points %}
+      <fieldset class="point-fields">{% include 'partials/fields.html' with form=point %}</fieldset>
+    {% endfor %}
+  </div>
+  <template id="empty-point">
+    <fieldset class="point-fields">{% include 'partials/fields.html' with form=points.empty_form %}</fieldset>
+  </template>
+  <button type="button" class="btn btn-outline-success" id="add-point">Добавить точку</button>
+  <button class="btn btn-success">Сохранить</button>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.getElementById('add-point').addEventListener('click', () => {
+    const total = document.getElementById('id_points-TOTAL_FORMS');
+    const template = document.getElementById('empty-point');
+    document.getElementById('route-points').insertAdjacentHTML(
+      'beforeend', template.innerHTML.replaceAll('__prefix__', total.value)
+    );
+    total.value = Number(total.value) + 1;
+  });
+</script>
+{% endblock %}

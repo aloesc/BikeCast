@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Подтверждение удаления · BikeCast{% endblock %}
+{% block content %}
+<h1>Подтверждение удаления</h1>
+<p>Удалить «{{ object.route|default:object }}»?</p>
+<form method="post">{% csrf_token %}
+  {% include 'partials/fields.html' %}
+  <button class="btn btn-danger">Удалить</button>
+  <a href="{{ view.success_url }}">Отмена</a>
+</form>
+{% endblock %}

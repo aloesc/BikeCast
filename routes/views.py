@@ -1,11 +1,17 @@
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
-from django.views.generic import DetailView, TemplateView
+from django.views.generic import (
+    CreateView, DeleteView, DetailView, TemplateView, UpdateView,
+)
 
-from .forms import CatalogFilterForm
+from .forms import CatalogFilterForm, RouteForm, RoutePointFormSet
 from .services import catalog, charts
+from .services.route_editing import save_route
 from .services.weather import WeatherServiceError, refresh_route_weather
 
 
@@ -54,3 +60,43 @@ def refresh_weather(request, pk):
     else:
         messages.success(request, f'Обновлено снимков прогноза: {count}.')
     return redirect('route_detail', pk=pk)
+
+
+class RouteEditMixin(LoginRequiredMixin):
+    form_class = RouteForm
+    template_name = 'routes/route_form.html'
+
+    def get_context_data(self, **kwargs):
+        if 'points' not in kwargs:
+            kwargs['points'] = RoutePointFormSet(instance=self.object)
+        return super().get_context_data(**kwargs)
+
+    def form_valid(self, form):
+        points = RoutePointFormSet(self.request.POST, instance=form.instance)
+        if not points.is_valid():
+            return self.render_to_response(self.get_context_data(form=form, points=points))
+        route = save_route(form, points, self.request.user)
+        messages.success(self.request, 'Маршрут сохранён.')
+        return redirect('route_detail', pk=route.pk)
+
+    def form_invalid(self, form):
+        points = RoutePointFormSet(self.request.POST, instance=form.instance)
+        return self.render_to_response(self.get_context_data(form=form, points=points))
+
+
+class RouteCreateView(RouteEditMixin, CreateView):
+    pass
+
+
+class RouteUpdateView(RouteEditMixin, UpdateView):
+    def get_queryset(self):
+        return catalog.editable_routes(self.request.user)
+
+
+class RouteDeleteView(LoginRequiredMixin, SuccessMessageMixin, DeleteView):
+    template_name = 'routes/confirm_delete.html'
+    success_url = reverse_lazy('route_list')
+    success_message = 'Маршрут удалён.'
+
+    def get_queryset(self):
+        return catalog.editable_routes(self.request.user)

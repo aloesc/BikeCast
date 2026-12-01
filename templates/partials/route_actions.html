@@ -1,0 +1,4 @@
+{% if can_edit %}
+  <a class="btn btn-outline-success" href="{% url 'route_update' route.pk %}">Редактировать</a>
+  <a class="btn btn-outline-danger" href="{% url 'route_delete' route.pk %}">Удалить</a>
+{% endif %}
