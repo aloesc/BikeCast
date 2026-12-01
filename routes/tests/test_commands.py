@@ -71,8 +71,13 @@ class CommandTests(TestCase):
     @patch('requests.get')
     def test_refresh_elevation_saves_point_heights(self, get):
         route = Route.objects.create(name='Тропа', city='Казань', distance_km=9)
-        for order in range(2):
+        for order in range(3):
             route.points.create(order=order, latitude=55, longitude=49 + order)
-        get.return_value.json.return_value = {'elevation': [120.0, 118.4]}
+        get.return_value.json.return_value = {'elevation': [120.0, 118.4, 540.0]}
         call_command('refresh_weather', route=route.pk, elevation=True, stdout=StringIO())
-        self.assertEqual(list(route.points.values_list('elevation_m', flat=True)), [120, 118])
+        self.assertEqual(
+            list(route.points.values_list('elevation_m', flat=True)), [120, 118, 540],
+        )
+        route.refresh_from_db()
+        self.assertEqual(route.elevation_gain_m, 422)
+        self.assertEqual(route.difficulty, 'hard')

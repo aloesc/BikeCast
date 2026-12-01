@@ -143,7 +143,15 @@ def refresh_route_elevations(route):
     points = list(route.points.all())
     if not points:
         raise WeatherServiceError('Для обновления высот нужны точки маршрута.')
-    for point, elevation in zip(points, fetch_elevations(points)):
-        point.elevation_m = elevation
-    route.points.bulk_update(points, ['elevation_m'])
+    elevations = fetch_elevations(points)
+    with transaction.atomic():
+        route = type(route).objects.select_for_update().get(pk=route.pk)
+        for point, elevation in zip(points, elevations):
+            point.elevation_m = elevation
+        route.points.bulk_update(points, ['elevation_m'])
+        route.elevation_gain_m = sum(
+            max(0, current - previous)
+            for previous, current in zip(elevations, elevations[1:])
+        )
+        route.save(update_fields=['elevation_gain_m', 'updated_at'])
     return len(points)
