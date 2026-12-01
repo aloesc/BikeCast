@@ -1,22 +1,27 @@
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import LogoutView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import (
-    CreateView, DeleteView, DetailView, TemplateView, UpdateView,
+    CreateView, DeleteView, DetailView, FormView, TemplateView, UpdateView,
 )
 
 from .forms import (
     CatalogFilterForm, PlanFilterForm, RidePlanForm, RouteForm, RoutePointFormSet,
-    RouteSelectionForm,
+    ProfileContinuationForm, RegisterForm, RiderProfileForm, RouteSelectionForm,
 )
 from .services import catalog, charts
 from .services.dashboard import dashboard_context
 from .services.planning import plan_summary, save_plan_changes, user_plans
+from .services.profiles import save_profile
 from .services.route_editing import save_route
 from .services.weather import WeatherServiceError, refresh_route_weather
 
@@ -126,6 +131,12 @@ class RidePlanCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     success_url = reverse_lazy('plan_list')
     success_message = 'Поездка запланирована.'
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not hasattr(request.user, 'rider_profile'):
+            target = urlencode({'next': request.get_full_path()})
+            return redirect(f"{reverse_lazy('profile')}?{target}")
+        return super().dispatch(request, *args, **kwargs)
+
     def get_form_kwargs(self):
         query = RouteSelectionForm(self.request.GET, user=self.request.user)
         if not query.is_valid():
@@ -178,3 +189,47 @@ def difficulty_chart(request):
 
 def top_comfort_chart(request):
     return charts.top_comfort_svg()
+
+
+class RegisterView(SuccessMessageMixin, CreateView):
+    form_class = RegisterForm
+    template_name = 'registration/register.html'
+    success_url = reverse_lazy('login')
+    success_message = 'Аккаунт создан. Войдите, чтобы планировать поездки.'
+
+
+class RiderProfileUpdateView(LoginRequiredMixin, FormView):
+    form_class = RiderProfileForm
+    template_name = 'routes/profile.html'
+    success_url = reverse_lazy('profile')
+
+    def get_form_kwargs(self):
+        return {
+            **super().get_form_kwargs(),
+            'instance': getattr(self.request.user, 'rider_profile', None),
+        }
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            next_url=self.next_url(), owned_routes=self.request.user.routes.all(), **kwargs,
+        )
+
+    def form_valid(self, form):
+        save_profile(form, self.request.user)
+        messages.success(self.request, 'Профиль сохранён.')
+        return redirect(self.next_url() or self.success_url)
+
+    def next_url(self):
+        form = ProfileContinuationForm(self.request.GET)
+        if form.is_valid():
+            target = form.cleaned_data['next']
+            if target.startswith('/plans/new/') and url_has_allowed_host_and_scheme(
+                target, allowed_hosts={self.request.get_host()},
+            ):
+                return target
+        return ''
+
+
+@require_POST
+def logout_view(request):
+    return LogoutView.as_view()(request)

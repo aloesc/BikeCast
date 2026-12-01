@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация · BikeCast{% endblock %}
+{% block content %}
+<h1>Регистрация</h1>
+<form method="post" class="editor">{% csrf_token %}
+  {% include 'partials/fields.html' %}
+  <button class="btn btn-success">Создать аккаунт</button>
+</form>
+{% endblock %}

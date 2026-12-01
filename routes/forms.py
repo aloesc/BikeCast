@@ -1,10 +1,15 @@
 from datetime import timedelta
 
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
 from django.utils import timezone
 
-from .models import DIFFICULTY_CHOICES, STATUS_CHOICES, BikeType, RidePlan, Route, RoutePoint
+from .models import (
+    DIFFICULTY_CHOICES, STATUS_CHOICES, BikeType, RidePlan, RiderProfile, Route,
+    RoutePoint,
+)
 from .services.catalog import visible_routes
+from .services.profiles import register_rider
 
 
 class CatalogFilterForm(forms.Form):
@@ -123,3 +128,20 @@ class RidePlanForm(forms.ModelForm):
         if planned_at < timezone.now() - timedelta(minutes=5):
             raise forms.ValidationError('Укажите время выезда в будущем.')
         return planned_at
+
+
+class RiderProfileForm(forms.ModelForm):
+    class Meta:
+        model = RiderProfile
+        fields = ['weight_kg', 'fitness_level', 'max_wind_kmh']
+
+
+class RegisterForm(UserCreationForm):
+    def save(self, commit=True):
+        if commit:
+            return register_rider(self)
+        return super().save(commit=False)
+
+
+class ProfileContinuationForm(forms.Form):
+    next = forms.CharField(required=False, max_length=2048)

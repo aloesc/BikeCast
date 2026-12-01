@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Вход · BikeCast{% endblock %}
+{% block content %}
+<h1>Вход</h1>
+<form method="post" class="editor">{% csrf_token %}
+  {% include 'partials/fields.html' %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <button class="btn btn-success">Войти</button>
+  <a href="{% url 'register' %}">Создать аккаунт</a>
+</form>
+{% endblock %}
