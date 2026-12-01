@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}План поездки · BikeCast{% endblock %}
+{% block content %}
+<h1>{% if object %}Редактировать план{% else %}Новая поездка{% endif %}</h1>
+{% if form.selected_route %}<p>{{ form.selected_route }}</p>{% endif %}
+<form method="post" class="editor">{% csrf_token %}
+  {% include 'partials/fields.html' %}
+  <button class="btn btn-success">Сохранить</button>
+</form>
+{% endblock %}

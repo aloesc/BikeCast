@@ -1,6 +1,10 @@
-from django import forms
+from datetime import timedelta
 
-from .models import DIFFICULTY_CHOICES, BikeType, Route, RoutePoint
+from django import forms
+from django.utils import timezone
+
+from .models import DIFFICULTY_CHOICES, STATUS_CHOICES, BikeType, RidePlan, Route, RoutePoint
+from .services.catalog import visible_routes
 
 
 class CatalogFilterForm(forms.Form):
@@ -67,3 +71,55 @@ RoutePointFormSet = forms.inlineformset_factory(
     fields=['order', 'latitude', 'longitude', 'elevation_m'],
     extra=1, min_num=2, validate_min=True,
 )
+
+
+class PlanFilterForm(forms.Form):
+    status = forms.ChoiceField(
+        label='Статус', choices=[('', 'Все'), *STATUS_CHOICES], required=False,
+    )
+
+
+class RouteSelectionForm(forms.Form):
+    departure = forms.DateTimeField(required=False, input_formats=['%Y-%m-%dT%H:%M'])
+    route = forms.ModelChoiceField(queryset=Route.objects.none(), required=False)
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['route'].queryset = visible_routes(user)
+
+
+class RidePlanForm(forms.ModelForm):
+    planned_at = forms.DateTimeField(
+        label='Время выезда (МСК)', input_formats=['%Y-%m-%dT%H:%M'],
+        widget=forms.DateTimeInput(format='%Y-%m-%dT%H:%M',
+                                   attrs={'type': 'datetime-local'}),
+    )
+
+    class Meta:
+        model = RidePlan
+        fields = ['route', 'planned_at', 'target_pace_kmh', 'status', 'note']
+
+    def __init__(self, *args, user=None, selected_route=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        route = self.fields['route']
+        route.label = 'Маршрут'
+        route.queryset = visible_routes(user) if user is not None else Route.objects.all()
+        self.selected_route = selected_route
+        if self.instance.pk:
+            route.queryset = Route.objects.filter(pk=self.instance.route_id)
+            route.disabled = True
+            route.widget = forms.HiddenInput()
+        elif selected_route is not None:
+            route.initial = selected_route
+            route.disabled = True
+            route.widget = forms.HiddenInput()
+
+    def clean_planned_at(self):
+        planned_at = self.cleaned_data['planned_at']
+        if self.instance.pk and planned_at == self.instance.planned_at.replace(
+            second=0, microsecond=0,
+        ):
+            return self.instance.planned_at
+        if planned_at < timezone.now() - timedelta(minutes=5):
+            raise forms.ValidationError('Укажите время выезда в будущем.')
+        return planned_at

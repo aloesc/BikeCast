@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
@@ -9,8 +10,12 @@ from django.views.generic import (
     CreateView, DeleteView, DetailView, TemplateView, UpdateView,
 )
 
-from .forms import CatalogFilterForm, RouteForm, RoutePointFormSet
+from .forms import (
+    CatalogFilterForm, PlanFilterForm, RidePlanForm, RouteForm, RoutePointFormSet,
+    RouteSelectionForm,
+)
 from .services import catalog, charts
+from .services.planning import plan_summary, save_plan_changes, user_plans
 from .services.route_editing import save_route
 from .services.weather import WeatherServiceError, refresh_route_weather
 
@@ -100,3 +105,63 @@ class RouteDeleteView(LoginRequiredMixin, SuccessMessageMixin, DeleteView):
 
     def get_queryset(self):
         return catalog.editable_routes(self.request.user)
+
+
+class RidePlanListView(LoginRequiredMixin, TemplateView):
+    template_name = 'routes/plan_list.html'
+
+    def get_context_data(self, **kwargs):
+        form = PlanFilterForm(self.request.GET)
+        status = form.cleaned_data['status'] if form.is_valid() else ''
+        return super().get_context_data(
+            form=form, plans=user_plans(self.request.user, status),
+            summary=plan_summary(self.request.user), **kwargs,
+        )
+
+
+class RidePlanCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+    form_class = RidePlanForm
+    template_name = 'routes/plan_form.html'
+    success_url = reverse_lazy('plan_list')
+    success_message = 'Поездка запланирована.'
+
+    def get_form_kwargs(self):
+        query = RouteSelectionForm(self.request.GET, user=self.request.user)
+        if not query.is_valid():
+            raise Http404('Маршрут не найден.')
+        kwargs = super().get_form_kwargs()
+        kwargs['initial']['planned_at'] = query.cleaned_data['departure']
+        return {
+            **kwargs, 'user': self.request.user,
+            'selected_route': query.cleaned_data['route'],
+        }
+
+    def form_valid(self, form):
+        form.instance.user = self.request.user
+        return super().form_valid(form)
+
+
+class OwnPlanMixin(LoginRequiredMixin, SuccessMessageMixin):
+    success_url = reverse_lazy('plan_list')
+
+    def get_queryset(self):
+        return self.request.user.ride_plans.all()
+
+
+class RidePlanUpdateView(OwnPlanMixin, UpdateView):
+    form_class = RidePlanForm
+    template_name = 'routes/plan_form.html'
+    success_message = 'Изменения сохранены.'
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), 'user': self.request.user}
+
+    def form_valid(self, form):
+        self.object = save_plan_changes(form)
+        messages.success(self.request, self.get_success_message(form.cleaned_data))
+        return redirect(self.get_success_url())
+
+
+class RidePlanDeleteView(OwnPlanMixin, DeleteView):
+    template_name = 'routes/confirm_delete.html'
+    success_message = 'План удалён.'

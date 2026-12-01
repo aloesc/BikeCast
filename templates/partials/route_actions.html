@@ -2,3 +2,7 @@
   <a class="btn btn-outline-success" href="{% url 'route_update' route.pk %}">Редактировать</a>
   <a class="btn btn-outline-danger" href="{% url 'route_delete' route.pk %}">Удалить</a>
 {% endif %}
+{% if user.is_authenticated %}
+  {% if best %}<a class="btn btn-success" href="{% url 'plan_create' %}?route={{ route.pk }}&amp;departure={{ best.forecast_time|date:'Y-m-d\TH:i'|urlencode }}">Запланировать лучшее окно</a>
+  {% else %}<a class="btn btn-success" href="{% url 'plan_create' %}?route={{ route.pk }}">Запланировать поездку</a>{% endif %}
+{% endif %}

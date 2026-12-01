@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Мои планы · BikeCast{% endblock %}
+{% block content %}
+<h1>Мои планы</h1>
+<a class="btn btn-success mb-3" href="{% url 'plan_create' %}">Запланировать поездку</a>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="metric"><strong>{{ summary.total_km|floatformat:1 }} км</strong><span>Дистанция</span></div></div>
+  <div class="col-6 col-lg-3"><div class="metric"><strong>{{ summary.total_minutes }} мин</strong><span>Время в пути</span></div></div>
+  <div class="col-6 col-lg-3"><div class="metric"><strong>{{ summary.mean_comfort|floatformat:1|default:"—" }}</strong><span>Средний комфорт</span></div></div>
+  <div class="col-6 col-lg-3"><div class="metric"><strong>{{ summary.done }}</strong><span>Поездок выполнено</span></div></div>
+</div>
+<form method="get" class="filter-panel">
+  {% include 'partials/fields.html' %}
+  <button class="btn btn-outline-success">Показать</button>
+</form>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Маршрут</th><th>Выезд, МСК</th><th>Статус</th><th>Время</th><th>Калории</th><th>Комфорт</th><th>Действия</th></tr></thead>
+  <tbody>{% for plan in plans %}
+    <tr>
+      <td><a href="{% url 'route_detail' plan.route_id %}">{{ plan.route.name }}</a>{% if plan.note %}<br>{{ plan.note }}{% endif %}</td>
+      <td>{{ plan.planned_at|date:'d.m.Y H:i' }}</td><td>{{ plan.get_status_display }}</td>
+      <td>{{ plan.estimated_duration_min }} мин</td><td>{{ plan.estimated_calories }} ккал</td>
+      <td>{% if plan.comfort_score is None %}<span class="badge text-bg-secondary">нет прогноза</span>{% else %}{{ plan.comfort_score }}{% endif %}</td>
+      <td><a href="{% url 'plan_update' plan.pk %}">Изменить</a><br><a href="{% url 'plan_delete' plan.pk %}">Удалить</a></td>
+    </tr>
+  {% empty %}<tr><td colspan="7">У вас нет планов.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}
