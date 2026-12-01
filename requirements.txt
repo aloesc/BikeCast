@@ -1,0 +1,5 @@
+Django==4.2.*
+requests==2.32.*
+pandas==2.2.*
+matplotlib==3.8.*
+python-dotenv==1.0.*
