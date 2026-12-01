@@ -3,7 +3,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import (
@@ -15,6 +15,7 @@ from .forms import (
     RouteSelectionForm,
 )
 from .services import catalog, charts
+from .services.dashboard import dashboard_context
 from .services.planning import plan_summary, save_plan_changes, user_plans
 from .services.route_editing import save_route
 from .services.weather import WeatherServiceError, refresh_route_weather
@@ -165,3 +166,15 @@ class RidePlanUpdateView(OwnPlanMixin, UpdateView):
 class RidePlanDeleteView(OwnPlanMixin, DeleteView):
     template_name = 'routes/confirm_delete.html'
     success_message = 'План удалён.'
+
+
+def analytics_dashboard(request):
+    return render(request, 'routes/analytics.html', dashboard_context())
+
+
+def difficulty_chart(request):
+    return charts.difficulty_svg()
+
+
+def top_comfort_chart(request):
+    return charts.top_comfort_svg()

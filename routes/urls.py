@@ -15,4 +15,7 @@ urlpatterns = [
     path("plans/new/", views.RidePlanCreateView.as_view(), name="plan_create"),
     path("plans/<int:pk>/edit/", views.RidePlanUpdateView.as_view(), name="plan_update"),
     path("plans/<int:pk>/delete/", views.RidePlanDeleteView.as_view(), name="plan_delete"),
+    path("analytics/", views.analytics_dashboard, name="analytics"),
+    path("analytics/chart/difficulty.svg", views.difficulty_chart, name="difficulty_chart"),
+    path("analytics/chart/comfort.svg", views.top_comfort_chart, name="top_comfort_chart"),
 ]

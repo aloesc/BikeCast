@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Аналитика · BikeCast{% endblock %}
+{% block content %}
+<h1>Аналитика маршрутов</h1>
+<section class="my-4">
+  <h2>Сравнение городов</h2>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Город</th><th>Маршруты</th><th>Средняя дистанция, км</th><th>Макс. дистанция, км</th><th>Средний набор, м</th><th>Средняя сложность</th></tr></thead>
+    <tbody>{% for city in cities %}<tr>
+      <td>{{ city.city }}</td><td>{{ city.route_count }}</td><td>{{ city.mean_distance_km|floatformat:1 }}</td>
+      <td>{{ city.max_distance_km|floatformat:1 }}</td><td>{{ city.mean_elevation_gain_m|floatformat:1 }}</td><td>{{ city.mean_difficulty|floatformat:1 }}</td>
+    </tr>{% empty %}<tr><td colspan="6">Маршрутов пока нет.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<div class="row g-4 my-3">
+  <section class="col-12 col-lg-6"><h2>Сложность</h2>
+    <img class="chart" src="{% url 'difficulty_chart' %}" alt="Распределение маршрутов по сложности">
+  </section>
+  <section class="col-12 col-lg-6"><h2>Лучший средний комфорт</h2>
+    <img class="chart" src="{% url 'top_comfort_chart' %}" alt="Пять маршрутов с лучшим прогнозом на 48 часов">
+  </section>
+</div>
+<section class="my-4">
+  <h2>Время в пути и набор высоты</h2>
+  <p>Коэффициент корреляции Пирсона · {% if correlation is None %}недостаточно данных{% else %}{{ correlation|floatformat:2 }}{% endif %}</p>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Дистанция, км</th><th>Набор высоты, м</th><th>Время при 15 км/ч, мин</th></tr></thead>
+    <tbody>{% for row in duration_rows %}<tr>
+      <td>{{ row.distance_km|floatformat:1 }}</td><td>{{ row.elevation_gain_m }}</td><td>{{ row.estimated_duration_min }}</td>
+    </tr>{% empty %}<tr><td colspan="3">Маршрутов пока нет.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

@@ -1,3 +1,4 @@
 <a href="{% url 'route_list' %}">Маршруты</a>
+<a href="{% url 'analytics' %}">Аналитика</a>
 {% if user.is_staff %}<a href="{% url 'admin:index' %}">Админка</a>{% endif %}
 {% if user.is_authenticated %}<a href="{% url 'plan_list' %}">Мои планы</a>{% endif %}
