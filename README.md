@@ -4,6 +4,8 @@
 профиль высот, почасовой комфорт и лучшие окна на 48 часов. В личном кабинете
 можно создавать маршруты и планы с оценкой времени в пути и расхода калорий.
 
+**Ссылка на рабочий проект:** https://aloesc.pythonanywhere.com
+
 ## Стек
 
 | Компонент | Версия |
@@ -63,7 +65,8 @@ python manage.py makemigrations --check
 
 ## Развёртывание
 
-Публичный адрес пока не назначен. Для размещения на PythonAnywhere укажите
+Проект размещён на PythonAnywhere: **https://aloesc.pythonanywhere.com**.
+Для собственного развёртывания укажите
 `config.wsgi.application` в WSGI-конфигурации и путь к виртуальному окружению.
 Задайте собственный `SECRET_KEY`, `DEBUG=False`, внешний домен в
 `ALLOWED_HOSTS` и `HTTPS_ONLY=True` для HTTPS. Выполните `migrate`,
